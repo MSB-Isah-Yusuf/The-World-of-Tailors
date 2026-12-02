@@ -27,7 +27,9 @@ async function createSeller(formData: FormData) {
   const deliveryCoverageKm = formData.get("deliveryCoverageKm") ? Number(formData.get("deliveryCoverageKm")) : 25;
   const pickupAvailable = formData.get("pickupAvailable") === "on";
   if (!email || !password || !businessName) redirect("/register/seller?error=MissingFields");
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user
+    .findUnique({ where: { email } })
+    .catch(() => null);
   if (existing) redirect(`/register/seller?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
   try {
     const hash = await bcrypt.hash(password, 10);

@@ -15,8 +15,12 @@ async function createCustomer(formData: FormData) {
   const password = String(formData.get("password")||"");
   const phone = String(formData.get("phone")||"").trim();
   if (!email || !password) redirect("/register/customer?error=MissingFields");
-  // friendly duplicate check – redirect with banner instead of throwing digest
-  const existing = await prisma.user.findUnique({ where: { email } });
+  // friendly duplicate check – redirect with banner instead of throwing digest.
+  // findUnique is guarded via .catch so a DB read blip can't surface an uncaught
+  // 500 digest ("Something went wrong"); account creation still proceeds.
+  const existing = await prisma.user
+    .findUnique({ where: { email } })
+    .catch(() => null);
   if (existing) {
     // preserve email for UX and show role taken
     redirect(`/register/customer?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
