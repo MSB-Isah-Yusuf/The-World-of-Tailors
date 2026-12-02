@@ -44,7 +44,7 @@ async function createSeller(formData: FormData) {
     if (e?.digest?.includes("NEXT_REDIRECT")) throw e;
     if (String(e?.message||"").includes("NEXT_REDIRECT")) throw e;
     if (e?.code === "P2002" || String(e?.message||"").includes("Unique constraint")) redirect(`/register/seller?error=EmailExists&email=${encodeURIComponent(email)}`);
-    redirect(`/register/seller?error=CreateFailed&email=${encodeURIComponent(email)}`);
+    redirect(`/register/seller?error=CreateFailed&code=${e?.code ?? "unknown"}&email=${encodeURIComponent(email)}`);
   }
 }
 export default async function SellerRegister({ searchParams }: { searchParams: Promise<{ error?: string; email?: string; role?: string }> }) {
