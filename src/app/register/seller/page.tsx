@@ -27,9 +27,7 @@ async function createSeller(formData: FormData) {
   const deliveryCoverageKm = formData.get("deliveryCoverageKm") ? Number(formData.get("deliveryCoverageKm")) : 25;
   const pickupAvailable = formData.get("pickupAvailable") === "on";
   if (!email || !password || !businessName) redirect("/register/seller?error=MissingFields");
-  const existing = await prisma.user
-    .findUnique({ where: { email } })
-    .catch(() => null);
+  const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) redirect(`/register/seller?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
   try {
     const hash = await bcrypt.hash(password, 10);
@@ -44,7 +42,7 @@ async function createSeller(formData: FormData) {
     if (e?.digest?.includes("NEXT_REDIRECT")) throw e;
     if (String(e?.message||"").includes("NEXT_REDIRECT")) throw e;
     if (e?.code === "P2002" || String(e?.message||"").includes("Unique constraint")) redirect(`/register/seller?error=EmailExists&email=${encodeURIComponent(email)}`);
-    redirect(`/register/seller?error=CreateFailed&code=${e?.code ?? "unknown"}&msg=${encodeURIComponent(String(e?.message ?? e ?? "no-error"))}&email=${encodeURIComponent(email)}`);
+    redirect(`/register/seller?error=CreateFailed&email=${encodeURIComponent(email)}`);
   }
 }
 export default async function SellerRegister({ searchParams }: { searchParams: Promise<{ error?: string; email?: string; role?: string }> }) {

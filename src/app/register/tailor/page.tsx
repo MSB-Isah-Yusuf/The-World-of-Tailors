@@ -29,9 +29,7 @@ async function createTailor(formData: FormData) {
   const serviceRadiusKm = formData.get("serviceRadiusKm") ? Number(formData.get("serviceRadiusKm")) : 20;
   const specialties = String(formData.get("specialties")||"Bespoke").trim();
   if (!email || !password || !businessName) redirect("/register/tailor?error=MissingFields");
-  const existing = await prisma.user
-    .findUnique({ where: { email } })
-    .catch(() => null);
+  const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) redirect(`/register/tailor?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
   try {
     const hash = await bcrypt.hash(password, 10);
@@ -46,7 +44,7 @@ async function createTailor(formData: FormData) {
     if (e?.digest?.includes("NEXT_REDIRECT")) throw e;
     if (String(e?.message||"").includes("NEXT_REDIRECT")) throw e;
     if (e?.code === "P2002" || String(e?.message||"").includes("Unique constraint")) redirect(`/register/tailor?error=EmailExists&email=${encodeURIComponent(email)}`);
-    redirect(`/register/tailor?error=CreateFailed&code=${e?.code ?? "unknown"}&msg=${encodeURIComponent(String(e?.message ?? e ?? "no-error"))}&email=${encodeURIComponent(email)}`);
+    redirect(`/register/tailor?error=CreateFailed&email=${encodeURIComponent(email)}`);
   }
 }
 
