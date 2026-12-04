@@ -46,7 +46,7 @@ async function createTailor(formData: FormData) {
     if (e?.digest?.includes("NEXT_REDIRECT")) throw e;
     if (String(e?.message||"").includes("NEXT_REDIRECT")) throw e;
     if (e?.code === "P2002" || String(e?.message||"").includes("Unique constraint")) redirect(`/register/tailor?error=EmailExists&email=${encodeURIComponent(email)}`);
-    redirect(`/register/tailor?error=CreateFailed&email=${encodeURIComponent(email)}`);
+    redirect(`/register/tailor?error=CreateFailed&code=${e?.code||"UNKNOWN"}&msg=${encodeURIComponent(String(e?.message||"").slice(0,120))}&email=${encodeURIComponent(email)}`);
   }
 }
 

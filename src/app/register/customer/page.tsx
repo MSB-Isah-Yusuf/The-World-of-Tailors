@@ -34,7 +34,7 @@ async function createCustomer(formData: FormData) {
       redirect(`/register/customer?error=EmailExists&email=${encodeURIComponent(email)}`);
     }
     // unexpected – show banner, not digest
-    redirect(`/register/customer?error=CreateFailed&email=${encodeURIComponent(email)}`);
+    redirect(`/register/customer?error=CreateFailed&code=${e?.code||"UNKNOWN"}&msg=${encodeURIComponent(String(e?.message||"").slice(0,120))}&email=${encodeURIComponent(email)}`);
   }
 }
 
