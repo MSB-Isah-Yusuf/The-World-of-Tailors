@@ -27,12 +27,12 @@ async function createSeller(formData: FormData) {
   const deliveryCoverageKm = formData.get("deliveryCoverageKm") ? Number(formData.get("deliveryCoverageKm")) : 25;
   const pickupAvailable = formData.get("pickupAvailable") === "on";
   if (!email || !password || !businessName) redirect("/register/seller?error=MissingFields");
-  const existing = await prisma.user
-    .findUnique({ where: { email } })
-    .catch(() => null);
-  if (existing) redirect(`/register/seller?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
   try {
     const hash = await bcrypt.hash(password, 10);
+    // duplicate check inside try so DB read errors surface as CreateFailed banner
+    // (not silently swallowed, not uncaught HTTP 500)
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) redirect(`/register/seller?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
     const slug = businessName.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,60)+"-"+Date.now().toString().slice(-4);
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({ data: { name, email, passwordHash: hash, role: "FABRIC_SELLER", phone, status: "ACTIVE" } });

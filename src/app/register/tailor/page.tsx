@@ -29,12 +29,12 @@ async function createTailor(formData: FormData) {
   const serviceRadiusKm = formData.get("serviceRadiusKm") ? Number(formData.get("serviceRadiusKm")) : 20;
   const specialties = String(formData.get("specialties")||"Bespoke").trim();
   if (!email || !password || !businessName) redirect("/register/tailor?error=MissingFields");
-  const existing = await prisma.user
-    .findUnique({ where: { email } })
-    .catch(() => null);
-  if (existing) redirect(`/register/tailor?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
   try {
     const hash = await bcrypt.hash(password, 10);
+    // duplicate check inside try so DB read errors surface as CreateFailed banner
+    // (not silently swallowed, not uncaught HTTP 500)
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) redirect(`/register/tailor?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
     const slug = businessName.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,60)+"-"+Date.now().toString().slice(-4);
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({ data: { name, email, passwordHash: hash, role: "TAILOR", phone, status: "ACTIVE" } });

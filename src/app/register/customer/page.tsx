@@ -15,18 +15,15 @@ async function createCustomer(formData: FormData) {
   const password = String(formData.get("password")||"");
   const phone = String(formData.get("phone")||"").trim();
   if (!email || !password) redirect("/register/customer?error=MissingFields");
-  // friendly duplicate check – redirect with banner instead of throwing digest.
-  // findUnique is guarded so a DB read blip can't surface an uncaught 500;
-  // account creation still proceeds to the write path.
-  const existing = await prisma.user
-    .findUnique({ where: { email } })
-    .catch(() => null);
-  if (existing) {
-    // preserve email for UX and show role taken
-    redirect(`/register/customer?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
-  }
   try {
     const hash = await bcrypt.hash(password, 10);
+    // duplicate check inside try so DB read errors surface as CreateFailed banner
+    // (not silently swallowed, not uncaught HTTP 500)
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      // preserve email for UX and show role taken
+      redirect(`/register/customer?error=EmailExists&email=${encodeURIComponent(email)}&role=${existing.role}`);
+    }
     await prisma.user.create({ data: { name, email, passwordHash: hash, role: "CUSTOMER", phone, status: "ACTIVE" } });
     redirect("/login?registered=customer&email=" + encodeURIComponent(email));
   } catch (e:any) {
